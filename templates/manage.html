@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="mb-3">✅ Manage Payments</h2>
+<form method="post" class="card p-4 shadow-sm border-0">
+  <div class="mb-3">
+    <label class="form-label">Select Pending EMI</label>
+    <select class="form-select" name="emi_id" required>
+      {% for r in rows %}
+        {% if r.status == "Pending" %}
+          <option value="{{ r.id }}">#{{ r.id }} — {{ r.card }} — ₹{{ "%.2f"|format(r.emi_per_month) }} — Due: {{ r.due_date }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-warning">Mark as Paid</button>
+</form>
+
+<div class="card mt-4 shadow-sm border-0">
+  <div class="card-body">
+    <h5 class="card-title">All Records</h5>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th>ID</th><th>Card</th><th>Purchase</th><th>EMI/Month</th><th>Due</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            <td>{{ r.id }}</td>
+            <td>{{ r.card }}</td>
+            <td>{{ r.purchase }}</td>
+            <td>₹{{ "%.2f"|format(r.emi_per_month) }}</td>
+            <td>{{ r.due_date }}</td>
+            <td>{{ r.status }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

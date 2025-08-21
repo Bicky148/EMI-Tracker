@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="mb-4">📊 EMI Dashboard</h2>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Per-Card Utilization</h5>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Card</th>
+              <th class="text-end">Total (₹)</th>
+              <th class="text-end">Paid (₹)</th>
+              <th class="text-end">Pending (₹)</th>
+              <th class="text-end">Utilization %</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in util_table %}
+            <tr>
+              <td>{{ row.card }}</td>
+              <td class="text-end">₹{{ "%.2f"|format(row.total) }}</td>
+              <td class="text-end text-success">₹{{ "%.2f"|format(row.paid) }}</td>
+              <td class="text-end text-danger">₹{{ "%.2f"|format(row.pending) }}</td>
+              <td class="text-end fw-semibold">{{ "%.2f"|format(row.util_pct) }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-3">
+        <canvas id="stackedCardChart" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+<div class="card shadow-sm border-0">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">This Month's EMI Due</h6>
+              <h2 class="mb-0">₹{{ month_due }}</h2>
+            </div>
+            <span class="badge bg-primary fs-6 p-2 px-3">Monthly</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">Total Outstanding</h6>
+              <h2 class="mb-0">₹{{ total_outstanding }}</h2>
+            </div>
+            <span class="badge bg-danger fs-6 p-2 px-3">Pending</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-body">
+          <h6 class="card-title">Status Overview</h6>
+          <canvas id="statusChart" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-body">
+          <h6 class="card-title">Per-Card Outstanding (₹)</h6>
+          <canvas id="cardChart" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <h5 class="card-title">All EMI Records</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-dark">
+            <tr>
+              <th>ID</th><th>Card</th><th>Purchase</th><th>Total</th>
+              <th>EMI/Month</th><th>Due Date</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for r in rows %}
+            <tr>
+              <td>{{ r.id }}</td>
+              <td>{{ r.card }}</td>
+              <td>{{ r.purchase }}</td>
+              <td>₹{{ "%.2f"|format(r.amount) }}</td>
+              <td>₹{{ "%.2f"|format(r.emi_per_month) }}</td>
+              <td>{{ r.due_date }}</td>
+              <td>
+                {% if r.status == "Paid" %}
+                  <span class="badge bg-success">Paid</span>
+                {% else %}
+                  <span class="badge bg-danger">Pending</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CHART_DATA = {{ chart_data | safe }};
+
+const statusCtx = document.getElementById('statusChart');
+new Chart(statusCtx, {
+  type: 'doughnut',
+  data: {
+    labels: CHART_DATA.status_labels,
+    datasets: [{
+      data: CHART_DATA.status_values
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom' }
+    }
+  }
+});
+
+const cardCtx = document.getElementById('cardChart');
+new Chart(cardCtx, {
+  type: 'bar',
+  data: {
+    labels: CHART_DATA.card_labels,
+    datasets: [{
+      label: 'Outstanding',
+      data: CHART_DATA.card_values
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: { y: { beginAtZero: true } },
+    plugins: { legend: { display: false } }
+  }
+});
+</script>
+
+const stackedCtx = document.getElementById('stackedCardChart');
+new Chart(stackedCtx, {
+  type: 'bar',
+  data: {
+    labels: CHART_DATA.card_labels,
+    datasets: [
+      { label: 'Paid', data: CHART_DATA.card_paid_values, stack: 'totals' },
+      { label: 'Pending', data: CHART_DATA.card_pending_values, stack: 'totals' }
+    ]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      x: { stacked: true },
+      y: { stacked: true, beginAtZero: true }
+    },
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+
+{% endblock %}
